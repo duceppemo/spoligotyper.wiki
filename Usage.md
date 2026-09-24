@@ -9,10 +9,12 @@ spoligotyper -i FOLDER -o FOLDER [options]               # All the samples in a 
 | Data | Command |
 |---|---|
 | Paired-end reads | `spoligotyper -r1 S1_R1.fastq.gz -r2 S1_R2.fastq.gz -o results/` |
-| Single-end reads (Illumina, Ion Torrent, nanopore, ...) | `spoligotyper -r1 S1.fastq.gz -o results/` |
-| Assembly (contigs or complete genome) | `spoligotyper -r1 S1.fasta -o results/` |
+| Single-end reads (Illumina, Ion Torrent, ...) | `spoligotyper -r1 S1.fastq.gz -o results/` |
+| Assembly (contigs or complete genome). Recommended for nanopore data: see the [FAQ](FAQ#can-i-type-nanopore-reads) | `spoligotyper -r1 S1.fasta -o results/` |
 
-Files can be gzipped or not. The file type is detected from the content, not from the extension.
+Files can be gzipped or not. The file type is detected from the content, not from the extension. A fasta file with
+more than 1,000 sequences and 13 Mb is typed as reads in fasta format rather than as an assembly. A single fastq
+file is always typed as single-end reads, even if it contains interleaved pairs.
 Use raw or trimmed reads: trimming is not needed.
 
 The sample is named after the `-r1` file, without its extension (`.fastq.gz`, `.fasta`, ...). For fastq files, the
@@ -23,7 +25,8 @@ choose another name.
 ```
 spoligotyper -i run_2026-09/ -o results/
 ```
-The folder and its subfolders are searched for sequence files (hidden files and folders are skipped):
+The folder and its subfolders are searched for sequence files (hidden files and folders are skipped, symbolic links
+to folders are followed):
 
 | Files | Sample |
 |---|---|
@@ -48,20 +51,22 @@ typed; spoligotyper then exits with code 1 so that pipelines notice.
 | `-s`, `--sample` | from the file name | With `-r1`: sample name |
 | `-o`, `--output` | required | Folder for the reports, created if needed |
 | `--no-pdf` | | Do not write the PDF report |
-| `--no-md5` | | Do not compute the MD5 checksums of the input files for the PDF report |
+| `--no-md5` | | Do not compute the MD5 checksums of the input files (shown in the PDF and JSON reports) |
 | `--operator` | user name | Name of the person running the analysis, shown in the PDF report |
+| `--no-species` | | Skip the [species check and the lineage](Species-and-lineage): one pass over the reads instead of two |
 | `-m`, `--min-count` | 5 for fastq, 1 for fasta | Minimum number of reads containing a spacer to call it present. See [How it works](How-it-works#minimum-count) |
 | `--db` | Mbovis.org database | Spoligotype database, see [FAQ](FAQ#can-i-use-another-database) |
 | `-t`, `--threads` | all available | Number of threads |
+| `-j`, `--jobs` | 1 | With `-i`: number of samples typed at the same time, sharing the threads. Each job uses `--memory` |
 | `--memory` | `1g` | Java memory for Seal. 1 GB is plenty; see [Troubleshooting](Troubleshooting#java-memory-errors) |
 | `-v`, `--verbose` | | Also show the Seal commands and their output |
 | `--version` | | Show the version |
 
 ## Output
-| Mode | Table | PDF report |
-|---|---|---|
-| One sample | `<output>/<sample>_spoligotyping.txt` | `<output>/<sample>_spoligotyping.pdf` |
-| Folder | `<output>/spoligotyping.tsv` | `<output>/spoligotyping_report.pdf` |
+| Mode | Table | PDF report | JSON | MultiQC |
+|---|---|---|---|---|
+| One sample | `<sample>_spoligotyping.txt` | `<sample>_spoligotyping.pdf` | `<sample>_spoligotyping.json` | `<sample>_spoligotyping_mqc.json` |
+| Folder | `spoligotyping.tsv` | `spoligotyping_report.pdf` | `spoligotyping.json` | `spoligotyping_mqc.json` |
 
 The table is also printed to the screen (standard output), and progress and warnings go to standard error, so
 `spoligotyper ... > results.tsv` saves just the table. See [Output files](Output-files).
@@ -73,4 +78,11 @@ from spoligotyper.pipeline import spoligotype
 
 result = spoligotype('S1_R1.fastq.gz', 'S1_R2.fastq.gz', threads=4)
 print(result.sample, result.octal, result.spoligotype, result.counts, result.warnings)
+print(result.species.species, result.lineage.lineage, result.species.mtbc_fraction)
 ```
+
+## Workflow managers
+An [nf-core module](https://github.com/duceppemo/spoligotyper/tree/main/integrations/nf-core) and a
+[Galaxy tool](https://github.com/duceppemo/spoligotyper/tree/main/integrations/galaxy) are available in the
+repository. The per-sample MultiQC files (`*_mqc.json`) add a "Spoligotyping" table to MultiQC reports: run `multiqc`
+on the output folder(s).

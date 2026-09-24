@@ -32,6 +32,15 @@ The message lists the conflicting files: rename, move or remove them. See
 In batch mode, a sample that cannot be typed (truncated file, not a sequence file, ...) is reported as `failed` with
 its error in the table and the PDF report, and the other samples are still typed. spoligotyper exits with code 1.
 
+### `mixed sample?`
+The lineage SNPs, a region of difference or the spacer counts suggest several strains. See
+[Species and lineage](Species-and-lineage#mixed-samples). Check the sample (e.g. single colony re-culture) before
+reporting its spoligotype: the pattern of a mixed sample is the union of those of its strains.
+
+### `too little MTBC DNA to check the species`
+Spacers were found but the MTBC control regions have fewer than 3 reads each: the depth is too low, or most reads
+come from something else. The species and lineage are not called.
+
 ### `No spacer found`
 None of the 43 spacers is in the file. Check that the sample is from the *M. tuberculosis* complex (e.g. with
 [Kraken2](https://github.com/DerrickWood/kraken2) or [mashID](https://github.com/duceppemo/mashID)), and that the
@@ -42,8 +51,17 @@ Some spacers were found, but in too few reads to be called present. This happens
 mixed or contaminated samples. See [How it works](How-it-works#minimum-count) to decide whether to lower
 `--min-count`.
 
-### `is a fasta file: with --min-count N, spacers are probably missed`
-Assemblies contain each spacer once. Do not set `--min-count` for fasta files: it is 1 by default.
+### `assembly typed with minimum count N: spacers are probably missed`
+Assemblies contain each spacer once. Do not set `--min-count` for assemblies: it is 1 by default.
+
+### `typed as reads in fasta format`
+The fasta file has more than 1,000 sequences and more than 13 Mb (3 times the genome): it holds reads (e.g. from
+`fasterq-dump --fasta`), not an assembly, and is typed as reads (minimum count 5, depth and MTBC fraction estimated).
+If it really is an assembly (e.g. a metagenome assembly), use `--min-count 1`.
+
+### Paths with spaces or commas
+They are supported: Seal cannot read them, so spoligotyper gives Seal links with safe names in a temporary folder.
+Only the temporary folder itself must not contain a space or a comma (set `TMPDIR` otherwise).
 
 ### `-r2 is only for paired-end fastq files`
 `-r2` must be the R2 reads of a paired-end run. Assemblies are given with `-r1` alone.
